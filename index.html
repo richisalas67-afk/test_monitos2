@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Personalizar Figura — Prototipo</title>
+  <style>
+    :root{
+      --bg: #0c0d10;
+      --panel: #ffffff;
+      --panel-weak:#f5f6f8;
+      --text: #0f1222;
+      --muted:#6b7280;
+      --accent:#7aa2ff;
+      --accent-weak:#e8f0ff;
+      --radius: 20px;
+      --shadow: 0 8px 28px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:var(--bg); color:var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans";
+      padding:24px; min-height:100svh; display:flex; align-items:center; justify-content:center;
+    }
+
+    .panel{ width:min(1040px, 96vw); background:var(--panel); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px 20px 16px; margin:0 auto; }
+    .panel-header{ display:grid; grid-template-columns:40px 1fr 40px; align-items:center; gap:8px; }
+    .panel-header h1{ margin:0; text-align:center; font-size:clamp(20px, 2.6vw, 28px); font-weight:800; }
+    .back-btn{ appearance:none; border:0; background:transparent; width:40px; height:40px; border-radius:12px; display:grid; place-items:center; cursor:pointer }
+    .back-btn:hover{ background:var(--panel-weak) }
+    .header-spacer{ width:40px; height:40px }
+
+    .content{ display:grid; grid-template-columns: 1fr; gap:16px; justify-items:center; }
+
+    /* Vista previa */
+    .preview-wrap{ display:grid; justify-items:center; gap:10px; padding:10px; }
+    .preview-canvas{ position:relative; width:clamp(220px, 42vw, 320px); aspect-ratio: 266 / 564; margin:0 auto; }
+    .layer{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; image-rendering:auto; pointer-events:none; }
+    .layer.hidden{ display:none; }
+    .hint{ margin:0; font-size:12px; color:var(--muted); text-align:center }
+
+    /* Tabs */
+    .tabs{ display:flex; flex-wrap:wrap; gap:8px; border-top:1px solid #eceff3; padding:12px 4px 0; justify-content:center; }
+    .tab{ appearance:none; border:0; background:var(--panel-weak); color:#374151; padding:10px 14px; border-radius:12px; font-weight:700; cursor:pointer; }
+    .tab[disabled]{ opacity:.6; cursor:not-allowed }
+    .tab.active{ background:var(--accent-weak); color:#1f2b5c; outline:2px solid var(--accent); }
+
+    /* Opciones */
+    .options{ background:var(--panel-weak); border-radius:16px; padding:18px; min-height:140px; display:flex; flex-direction:column; align-items:center; }
+    .options-grid{ display:grid; grid-template-columns:repeat(4, minmax(64px, 1fr)); gap:12px; justify-content:center; }
+    .opt{ border:1px solid #e5e7eb; background:#fff; border-radius:14px; padding:6px; cursor:pointer; display:grid; place-items:center; aspect-ratio:1/1; position:relative; overflow:hidden; }
+    .opt img{ width:90%; height:90%; object-fit:contain; }
+    .opt.active{ outline:3px solid var(--accent); }
+
+    .panel-footer{ display:flex; justify-content:flex-end; gap:10px; padding-top:10px }
+    .btn{ appearance:none; border:1px solid #e5e7eb; background:#fff; color:#111827; padding:10px 14px; border-radius:12px; font-weight:700; cursor:not-allowed; }
+    .btn.primary{ background:var(--accent); border-color:var(--accent); color:#fff }
+
+    @media (min-width: 980px){
+      .content{ grid-template-columns: 420px 1fr; align-items:start; }
+      .tabs{ grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="panel" role="main" aria-label="Configurador de figura">
+    <header class="panel-header">
+      <button class="back-btn" title="Volver" aria-label="Volver">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6" stroke="#1f2937" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <h1>Personalizar Figura</h1>
+      <div class="header-spacer" aria-hidden="true"></div>
+    </header>
+
+    <section class="content">
+      <!-- Vista previa -->
+      <section class="preview-wrap">
+        <div class="preview-canvas" id="canvas" aria-label="Vista previa de la figura">
+          <img id="layer-base" class="layer" alt="cuerpo base" src="assets/base.png" />
+          <img id="layer-pose" class="layer hidden" alt="pose" />
+          <img id="layer-head" class="layer hidden" alt="cabeza" />
+          <img id="layer-face" class="layer hidden" alt="rostro" />
+          <img id="layer-hair" class="layer hidden" alt="peinado" />
+          <div id="layer-accessories" aria-hidden="true"></div>
+        </div>
+        <p class="hint">Primero ves la base. Entra a <strong>Peinados</strong> para superponer cabello.</p>
+      </section>
+
+      <!-- Tabs -->
+      <nav class="tabs" aria-label="Menú de categorías">
+        <button class="tab" id="tab-poses" disabled>Poses</button>
+        <button class="tab" id="tab-cabezas" disabled>Cabezas</button>
+        <button class="tab" id="tab-rostros" disabled>Rostros</button>
+        <button class="tab active" id="tab-peinados" aria-current="page">Peinados</button>
+        <button class="tab" id="tab-accesorios" disabled>Accesorios</button>
+        <button class="tab" id="tab-colores" disabled>Colores</button>
+      </nav>
+
+      <!-- Opciones dinámicas -->
+      <section class="options" id="options" aria-live="polite"></section>
+    </section>
+
+    <footer class="panel-footer">
+      <button class="btn" id="btn-reset" disabled>Reiniciar</button>
+      <button class="btn primary" id="btn-export" disabled>Exportar configuración</button>
+    </footer>
+  </main>
+
+  <script>
+    const ASSETS_PATH = 'assets';
+
+    const LAYERS = {
+      base: document.getElementById('layer-base'),
+      pose: document.getElementById('layer-pose'),
+      head: document.getElementById('layer-head'),
+      face: document.getElementById('layer-face'),
+      hair: document.getElementById('layer-hair'),
+      accessories: document.getElementById('layer-accessories')
+    };
+
+    function setLayerImage(imgEl, fileName){
+      if(!imgEl) return;
+      if(!fileName){ imgEl.classList.add('hidden'); imgEl.removeAttribute('src'); return; }
+      const url = ASSETS_PATH + '/' + encodeURIComponent(fileName);
+      imgEl.onload = () => imgEl.classList.remove('hidden');
+      imgEl.onerror = () => { imgEl.classList.add('hidden'); };
+      imgEl.src = url;
+    }
+
+    // ---------- Pestaña: Peinados (4 opciones por ahora) ----------
+    const HAIR_FILES = [
+      'cabello 01.png',
+      'cabello 02.png',
+      'cabello 03.png',
+      'cabello 04.png'
+    ];
+
+    function renderHairOptions(){
+      const root = document.getElementById('options');
+      const grid = document.createElement('div');
+      grid.className = 'options-grid';
+
+      HAIR_FILES.forEach((file, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'opt';
+        btn.title = `Peinado ${idx+1}`;
+        btn.setAttribute('aria-label', `Peinado ${idx+1}`);
+
+        const thumb = document.createElement('img');
+        thumb.alt = `Miniatura peinado ${idx+1}`;
+        thumb.src = ASSETS_PATH + '/' + encodeURIComponent(file);
+
+        btn.appendChild(thumb);
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.opt').forEach(o => o.classList.remove('active'));
+          btn.classList.add('active');
+          setLayerImage(LAYERS.hair, file); // <- superpone el cabello
+        });
+        grid.appendChild(btn);
+      });
+
+      root.innerHTML = '<h3 style="margin:0 0 12px 2px; font-size:14px; color:#374151">Selecciona un peinado</h3>';
+      root.appendChild(grid);
+    }
+
+    renderHairOptions();
+  </script>
+</body>
+</html>
